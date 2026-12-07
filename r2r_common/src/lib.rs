@@ -2,7 +2,7 @@ use os_str_bytes::RawOsString;
 use regex::*;
 use sha2::{Digest, Sha256};
 use std::{
-    collections::HashMap,
+    collections::BTreeMap,
     env,
     fs::{self, File},
     io::Read,
@@ -84,7 +84,7 @@ pub fn setup_bindgen_builder() -> bindgen::Builder {
 
             let entries = std::fs::read_dir(path.clone());
             if let Ok(e) = entries {
-                let dirs = e
+                let mut dirs = e
                     .filter_map(|a| {
                         let path = a.unwrap().path();
                         if path.is_dir() {
@@ -94,6 +94,7 @@ pub fn setup_bindgen_builder() -> bindgen::Builder {
                         }
                     })
                     .collect::<Vec<_>>();
+                dirs.sort();
 
                 builder = dirs.iter().fold(builder, |builder, d| {
                     // Hack to build rolling after https://github.com/ros2/rcl/pull/959 was merged.
@@ -418,11 +419,11 @@ pub fn parse_msgs(msgs: &[String]) -> Vec<RosMsg> {
         .collect()
 }
 
-pub fn as_map(included_msgs: &[RosMsg]) -> HashMap<&str, HashMap<&str, Vec<&str>>> {
-    let mut msgs = HashMap::new();
+pub fn as_map(included_msgs: &[RosMsg]) -> BTreeMap<&str, BTreeMap<&str, Vec<&str>>> {
+    let mut msgs = BTreeMap::new();
     for msg in included_msgs {
         msgs.entry(msg.module.as_str())
-            .or_insert_with(HashMap::new)
+            .or_insert_with(BTreeMap::new)
             .entry(msg.prefix.as_str())
             .or_insert_with(Vec::new)
             .push(msg.name.as_str());
